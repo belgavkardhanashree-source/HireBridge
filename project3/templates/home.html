@@ -1,0 +1,80 @@
+{% extends "index.html" %} {% block content %}
+<section
+  class="position-relative rounded-4 overflow-hidden text-white mb-4"
+  style="background: var(--ink); min-height: 420px"
+>
+  <canvas id="net" class="position-absolute top-0 start-0 w-100 h-100"></canvas>
+  <div class="position-relative p-4 p-md-5" style="max-width: 600px">
+    <h1 class="display-5">Where candidates and employers connect</h1>
+    <p class="lead">
+      Post vacancies, apply for jobs and get your interview letter in one place.
+    </p>
+    <a class="btn btn-warning btn-lg" href="{{url_for('jobs')}}">Find jobs</a>
+    <a class="btn btn-outline-light btn-lg" href="{{url_for('register')}}"
+      >Create account</a
+    >
+  </div>
+</section>
+<h2 class="h4">Latest openings</h2>
+{% for j in jobs %}
+<a class="panel job mb-2" href="{{url_for('job_view',jid=j.id)}}"
+  ><h5>{{j.title}}</h5>
+  {{j.company}}, {{j.location}} ({{j.salary}})</a
+>
+{% endfor %} {% endblock %} {% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+  const c = document.getElementById("net"),
+    r = new THREE.WebGLRenderer({ canvas: c, alpha: true, antialias: true });
+  const scene = new THREE.Scene(),
+    cam = new THREE.PerspectiveCamera(60, 1, 1, 100),
+    group = new THREE.Group();
+  cam.position.z = 22;
+  scene.add(group);
+  const pts = Array.from({ length: 60 }, () =>
+    new THREE.Vector3().randomDirection().multiplyScalar(9),
+  );
+  const geo = new THREE.SphereGeometry(0.18, 10, 10);
+  pts.forEach((p, i) => {
+    const m = new THREE.Mesh(
+      geo,
+      new THREE.MeshBasicMaterial({ color: i % 2 ? 0xf2a900 : 0x2dd4bf }),
+    );
+    m.position.copy(p);
+    group.add(m);
+  });
+  const links = [];
+  pts.forEach((a, i) =>
+    pts.slice(i + 1).forEach((b) => {
+      if (a.distanceTo(b) < 5) links.push(a, b);
+    }),
+  );
+  group.add(
+    new THREE.LineSegments(
+      new THREE.BufferGeometry().setFromPoints(links),
+      new THREE.LineBasicMaterial({
+        color: 0x5eead4,
+        transparent: true,
+        opacity: 0.25,
+      }),
+    ),
+  );
+  function size() {
+    const w = c.clientWidth,
+      h = c.clientHeight;
+    r.setSize(w, h, false);
+    cam.aspect = w / h;
+    cam.updateProjectionMatrix();
+    group.position.x = w > 800 ? 8 : 0;
+    r.render(scene, cam);
+  }
+  addEventListener("resize", size);
+  size();
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+    (function loop() {
+      group.rotation.y += 0.002;
+      r.render(scene, cam);
+      requestAnimationFrame(loop);
+    })();
+</script>
+{% endblock %}

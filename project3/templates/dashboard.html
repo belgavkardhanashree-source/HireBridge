@@ -1,0 +1,51 @@
+{% extends "index.html" %} {% block content %}
+<h2>Welcome, {{user.name}}</h2>
+<div class="row g-3 mb-3">
+  <div class="col-md-4">
+    <div class="panel h-100">
+      <h5>Application status</h5>
+      <canvas id="s"></canvas>
+    </div>
+  </div>
+  <div class="col-md-8">
+    <div class="panel h-100">
+      <h5>Applications by job</h5>
+      <canvas id="p"></canvas>
+    </div>
+  </div>
+</div>
+<div class="panel table-responsive">
+  <table class="table">
+    <tr>
+      <th>Job</th>
+      <th>{{'Candidate' if user.role=='Employer' else 'Company'}}</th>
+      <th>Status</th>
+      <th>Letter</th>
+    </tr>
+    {% for a in apps %}
+    <tr>
+      <td><a href="{{url_for('job_view',jid=a.job_id)}}">{{a.title}}</a></td>
+      <td>{{a.name if user.role=='Employer' else a.company}}</td>
+      <td>{{a.status}}</td>
+      <td>
+        {% if a.status=='Selected' %}<a href="{{url_for('letter',aid=a.id)}}"
+          >Download PDF</a
+        >{% endif %}
+      </td>
+    </tr>
+    {% else %}
+    <tr>
+      <td colspan="4">No applications yet.</td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %} {% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  const draw=(id,type,data)=>new Chart(document.getElementById(id),{type,
+   data:{labels:Object.keys(data),datasets:[{label:'Applications',data:Object.values(data),backgroundColor:type==='bar'?'#0f766e':Object.keys(data).map(k=>({Applied:'#f2a900',Selected:'#0f766e',Rejected:'#c2410c'})[k])}]},
+   options:type==='bar'?{scales:{y:{beginAtZero:true,ticks:{precision:0}}}}:{}});
+  draw('s','doughnut',{{status|tojson}}); draw('p','bar',{{per|tojson}});
+</script>
+{% endblock %}
